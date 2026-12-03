@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Denver Bachelor Weekend 2027 (6 to 12 people)</title>
+<style>
+:root{color-scheme:light;--bg:#f6f3ee;--cd:#fff;--tx:#1d1b18;--mu:#6b655c;--ac:#c2410c;--bd:#e3ddd2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16140f;--cd:#211e18;--tx:#f1ece2;--mu:#a39b8d;--ac:#fb923c;--bd:#38332a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16140f;--cd:#211e18;--tx:#f1ece2;--mu:#a39b8d;--ac:#fb923c;--bd:#38332a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.9rem;line-height:1.15;margin:0 0 6px}h2{font-size:1.1rem;margin:20px 0 8px}
+.hero{background:linear-gradient(135deg,#1e3a5f 0%,#7c2d12 60%,#ea580c 100%);color:#fff;border-radius:18px;padding:26px 20px;margin:4px 0 8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.hero .mu{color:rgba(255,255,255,.85)}.hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 12px;font-size:.85rem;margin-top:10px}
+.mu{color:var(--mu);font-size:.9rem}
+nav{display:flex;gap:8px;overflow-x:auto;margin:0 0 8px;padding:8px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}nav button{border-radius:99px;white-space:nowrap}
+nav button,.opt,.btn{font:inherit;border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:10px;padding:8px 12px;cursor:pointer}
+nav button.on,.opt.on,.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opt{display:flex;gap:8px;align-items:center}.opt b{opacity:.85}
+input[type=text],input[type=number],textarea{font:inherit;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0}.row input{width:100px}
+.big{font-size:2rem;font-weight:700;color:var(--ac)}
+.day{border-left:5px solid var(--ac)}.day b{display:block;font-size:1.05rem;margin-bottom:2px}.hide{display:none}
+</style></head><body><main>
+<div class="hero"><h1>Denver Bachelor Weekend</h1><div class="mu">Beer, mountains, and a ballgame</div><span class="tag">Summer 2027 · Thursday to Sunday · 6 to 12 people</span></div>
+<nav id="nav"></nav>
+<section id="t-plan"></section><section id="t-vote" class="hide"></section><section id="t-dates" class="hide"></section><section id="t-cost" class="hide"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PLAN=[['Thursday','Arrive and check in. House cookout. Easy RiNo brewery walk (Bierstadt Lagerhaus, Ratio Beerworks).'],['Friday','Morning hike (Mount Falcon or Red Rocks Trail). Lunch and a brewery in Golden. Rockies game if home and no lockout, otherwise a beer garden.'],['Saturday','House breakfast. Tubing on Clear Creek in Golden. Afternoon Rockies game (if home and no lockout) or Denver Beer Co. Group dinner.'],['Sunday','Brunch at the house, check out, head to the airport.']];
+const POLLS=[{id:'fri',q:'Friday night',o:['Rockies game (if home, no lockout)','Beer garden (Recess or Schoolyard)','LoDo brewery crawl']},{id:'sat',q:'Saturday afternoon',o:['Tubing in Golden','Second hike','Rockies game (if home, no lockout)']},{id:'din',q:'Saturday group dinner',o:['Green chile / Mexican','BBQ','Brewpub or steakhouse']},{id:'brew',q:'Brewery you most want to hit',o:['Bierstadt Lagerhaus','Ratio Beerworks','Great Divide','Denver Beer Co.']}];
+const DATES=['Jun 3 to 6','Jun 10 to 13','Jun 17 to 20','Jun 24 to 27','Jul 1 to 4 (July 4 weekend)','Jul 8 to 11','Jul 15 to 18','Jul 22 to 25','Jul 29 to Aug 1','Aug 5 to 8','Aug 12 to 15','Aug 19 to 22','Aug 26 to 29'];
+let me={name:'',rsvp:'',dates:[],votes:{},diet:''},all={},live=false,status='';
+try{const s=localStorage.getItem('bp');if(s)me={...me,...JSON.parse(s)}}catch(e){}
+let cost={n:10,shared:[['House, 3 nights',1750],['Groceries and drinks',1250],['Transport',500]],each:[['Brewery rounds',80],['Game ticket',45],['Tubing',40],['Saturday dinner',70]]};
+const TABS=[['plan','Plan'],['vote','Vote'],['dates','Dates & RSVP'],['cost','Costs']];let tab='plan';
+let tm;function save(){try{localStorage.setItem('bp',JSON.stringify(me))}catch(e){}
+ if(!API||!me.name)return;clearTimeout(tm);tm=setTimeout(()=>{status='Saving...';
+  fetch(API,{method:'POST',body:JSON.stringify({...me,id:myId})}).then(()=>{status='';load()}).catch(()=>{status='Could not reach the server. Try again in a moment.';safeRender()})},700)}
+function safeRender(){const a=document.activeElement;if(!a||!['INPUT','TEXTAREA'].includes(a.tagName))render()}
+function load(){if(!API)return;fetch(API).then(r=>r.json()).then(a=>{all={};a.forEach(p=>all[p.id]=p);live=true;safeRender()}).catch(()=>{})}
+function people(){const a=live?Object.values(all):[me];return a.filter(p=>p&&typeof p==='object')}
+function tally(f){const c={};people().forEach(p=>f(p).forEach(k=>c[k]=(c[k]||0)+1));return c}
+function nav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+ $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render()}}}
+function render(){nav();TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!==tab));
+ $('t-plan').innerHTML=PLAN.map(([d,t],i)=>`<div class="card day"><b>${['🛬','🥾','🚣','☕'][i]} ${d}</b>${esc(t)}</div>`).join('');
+ const note=live?'Live totals from everyone who has answered.':'Pick one in each. Add your name on the Dates & RSVP tab so your votes count.';
+ $('t-vote').innerHTML=`<p class="mu">${note}</p>`+POLLS.map(p=>{const c=tally(x=>x.votes&&x.votes[p.id]?[x.votes[p.id]]:[]);
+  return `<div class="card"><b>${esc(p.q)}</b><div class="opts">`+p.o.map(o=>`<button class="opt ${me.votes[p.id]===o?'on':''}" data-p="${p.id}" data-o="${esc(o)}">${esc(o)} <b>${c[o]||0}</b></button>`).join('')+`</div></div>`}).join('');
+ $('t-vote').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;me.votes[b.dataset.p]=b.dataset.o;save();render()};
+ const dc=tally(x=>x.dates||[]),rc=tally(x=>x.rsvp?[x.rsvp]:[]);
+ $('t-dates').innerHTML=`<div class="card"><b>Your name</b><input type="text" id="nm" value="${esc(me.name)}" placeholder="First name"></div>
+ <div class="card"><b>Are you in?</b><div class="opts">${['Yes','Maybe','No'].map(r=>`<button class="opt ${me.rsvp===r?'on':''}" data-r="${r}">${r} <b>${rc[r]||0}</b></button>`).join('')}</div>
+ <div style="margin-top:10px"><input type="text" id="dt" value="${esc(me.diet)}" placeholder="Dietary notes (optional)"></div></div>
+ <div class="card"><b>Weekends that work (Thu to Sun)</b><div class="opts">${DATES.map(d=>`<button class="opt ${me.dates.includes(d)?'on':''}" data-d="${esc(d)}">${esc(d)} <b>${dc[d]||0}</b></button>`).join('')}</div></div>
+ <div class="card"><b>Your answers</b><p class="mu">${esc(status)||(me.name?(live?'Saved. Everyone sees the live totals.':'Saved on this device.'):'Add your name above so your answers count.')}</p></div>`;
+ $('nm').oninput=e=>{me.name=e.target.value;save()};
+ $('dt').oninput=e=>{me.diet=e.target.value;save()};
+ $('t-dates').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;
+  if(b.dataset.r)me.rsvp=b.dataset.r;if(b.dataset.d){const i=me.dates.indexOf(b.dataset.d);i<0?me.dates.push(b.dataset.d):me.dates.splice(i,1)}save();render()};
+ const sh=cost.shared.reduce((a,x)=>a+x[1],0),ea=cost.each.reduce((a,x)=>a+x[1],0),pp=Math.round(sh/cost.n+ea);
+ const inp=(g,i,x)=>`<div class="row"><span>${esc(x[0])}</span><input type="number" min="0" data-g="${g}" data-i="${i}" value="${x[1]}"></div>`;
+ $('t-cost').innerHTML=`<div class="card"><div class="row"><b>Headcount</b><input type="number" min="1" max="30" id="n" value="${cost.n}"></div>
+ <div class="mu">Per person, not counting flights</div><div class="big">$${pp.toLocaleString()}</div><div class="mu">Group total $${(sh+ea*cost.n).toLocaleString()}</div></div>
+ <h2>Shared costs (group total)</h2><div class="card">${cost.shared.map((x,i)=>inp('shared',i,x)).join('')}</div>
+ <h2>Per person costs</h2><div class="card">${cost.each.map((x,i)=>inp('each',i,x)).join('')}</div><p class="mu">Rough estimates. Edit any number.</p>`;
+ $('t-cost').oninput=e=>{const t=e.target;if(t.id==='n')cost.n=Math.max(1,+t.value||1);else cost[t.dataset.g][t.dataset.i][1]=+t.value||0;
+  const f=document.activeElement.id+'|'+(document.activeElement.dataset.g||'')+(document.activeElement.dataset.i||'');const el=document.activeElement;render();
+  const q=el.id?$(el.id):document.querySelector(`[data-g="${el.dataset.g}"][data-i="${el.dataset.i}"]`);if(q){q.focus();q.setSelectionRange&&0}}}
+function summary(){return `${me.name||'(name)'}: ${me.rsvp||'RSVP?'}\nDates: ${me.dates.join(', ')||'none picked'}\nDiet: ${me.diet||'none'}\nVotes: ${POLLS.map(p=>p.q+' = '+(me.votes[p.id]||'?')).join('; ')}`}
+render();
+let myId;try{myId=localStorage.getItem('bpid')||('p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36));localStorage.setItem('bpid',myId)}catch(e){myId='p'+Math.random().toString(36).slice(2,12)}
+const API_URL='https://script.google.com/macros/s/AKfycbyqtl2E4a6r5vssj0-oe-0_JK59XR4jyQ8pap8uGrNVISkGskRhKKDacV3euWHGq1zs/exec';const API=API_URL.startsWith('https://')?API_URL:'';
+load();setInterval(load,30000);
+</script></body></html>
