@@ -19,7 +19,7 @@ nav button.on,.opt.on,.btn.pri{background:var(--ac);border-color:var(--ac);color
 input[type=text],input[type=number],textarea{font:inherit;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0}.row input{width:100px}
 .big{font-size:2rem;font-weight:700;color:var(--ac)}
-.day{border-left:5px solid var(--ac)}.poll{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}.day b{display:block;font-size:1.05rem;margin-bottom:2px}.hide{display:none}
+.day{border-left:5px solid var(--ac)}.banner{border:2px dashed var(--ac)}.poll{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}.day b{display:block;font-size:1.05rem;margin-bottom:2px}.hide{display:none}
 </style></head><body><main>
 <div class="hero"><h1>Denver Bachelor Weekend</h1><div class="mu">Beer, mountains, and a ballgame</div><span class="tag">Summer 2027 · Thursday to Sunday · 6 to 12 people</span></div>
 <nav id="nav"></nav>
@@ -28,8 +28,8 @@ input[type=text],input[type=number],textarea{font:inherit;width:100%;box-sizing:
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PLAN=[['Thursday','Arrive and check in. House cookout. Easy RiNo brewery walk (Bierstadt Lagerhaus, Ratio Beerworks).',['brew']],['Friday','Morning hike (Mount Falcon or Red Rocks Trail). Lunch and a brewery in Golden. Rockies game if home and no lockout, otherwise a beer garden.',['fri']],['Saturday','House breakfast. Tubing on Clear Creek in Golden. Afternoon Rockies game (if home and no lockout) or Denver Beer Co. Group dinner.',['sat','din']],['Sunday','Brunch at the house, check out, head to the airport.',[]]];
-const POLLS=[{id:'fri',q:'Friday night',o:['Rockies game (if home, no lockout)','Beer garden (Recess or Schoolyard)','LoDo brewery crawl']},{id:'sat',q:'Saturday afternoon',o:['Tubing in Golden','Second hike','Rockies game (if home, no lockout)']},{id:'din',q:'Saturday group dinner',o:['Green chile / Mexican','BBQ','Brewpub or steakhouse']},{id:'brew',q:'Brewery you most want to hit',o:['Bierstadt Lagerhaus','Ratio Beerworks','Great Divide','Denver Beer Co.']}];
+const PLAN=[['Thursday','Arrive, check in, and get settled. Easy first night with dinner and a brewery stop.',['brew']],['Friday','Morning hike, then lunch and a brewery in Golden. Friday night is up for a vote.',['fri']],['Saturday','Slow morning at the house. The afternoon activity and group dinner are up for a vote.',['sat','din']],['Sunday','Brunch at the house, check out, head to the airport.',[]]];
+const POLLS=[{id:'fri',q:'Friday night',o:['Rockies game (if home, no lockout)','Beer garden (Recess or Schoolyard)','LoDo brewery crawl','1Up Arcade Bar (LoDo)','FlyteCo Tower (bowling and games)','The Game Lounge (board games)']},{id:'sat',q:'Saturday afternoon',o:['Tubing in Golden','Second hike','Rockies game (if home, no lockout)','Whitewater rafting (Clear Creek)','Red Rocks concert (if a good show)']},{id:'din',q:'Saturday group dinner',o:['Mexican','BBQ','Brewpub','Steakhouse','Asian fusion']},{id:'brew',q:'Brewery you most want to hit',o:['Bierstadt Lagerhaus','Ratio Beerworks','Great Divide','Denver Beer Co.']}];
 const DATES=['Jun 3 to 6','Jun 10 to 13','Jun 17 to 20','Jun 24 to 27','Jul 1 to 4 (July 4 weekend)','Jul 8 to 11','Jul 15 to 18','Jul 22 to 25','Jul 29 to Aug 1','Aug 5 to 8','Aug 12 to 15','Aug 19 to 22','Aug 26 to 29'];
 let me={name:'',rsvp:'',dates:[],votes:{},diet:''},all={},live=false,status='';
 try{const s=localStorage.getItem('bp');if(s)me={...me,...JSON.parse(s)}}catch(e){}
@@ -47,7 +47,7 @@ function nav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class
 function render(){nav();TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!==tab));
  const note=live?'Live totals from everyone who has answered.':'Pick one in each. Add your name on the Dates & RSVP tab so your votes count.';
  const pollHtml=p=>{const c=tally(x=>x.votes&&x.votes[p.id]?[x.votes[p.id]]:[]);return `<div class="poll"><div class="mu">Vote: ${esc(p.q)}</div><div class="opts">`+p.o.map(o=>`<button class="opt ${me.votes[p.id]===o?'on':''}" data-p="${p.id}" data-o="${esc(o)}">${esc(o)} <b>${c[o]||0}</b></button>`).join('')+`</div></div>`};
- $('t-plan').innerHTML=`<p class="mu">${note}</p>`+PLAN.map(([d,t,ps],i)=>`<div class="card day"><b>${['🛬','🥾','🚣','☕'][i]} ${d}</b>${esc(t)}${ps.map(id=>pollHtml(POLLS.find(p=>p.id===id))).join('')}</div>`).join('');
+ $('t-plan').innerHTML=`<div class="card banner"><b>Nothing is set in stone.</b> This is a rough draft. Vote on the options below and we will lock in the plan once the votes are in.</div><p class="mu">${note}</p>`+PLAN.map(([d,t,ps],i)=>`<div class="card day"><b>${['🛬','🥾','🚣','☕'][i]} ${d}</b>${esc(t)}${ps.map(id=>pollHtml(POLLS.find(p=>p.id===id))).join('')}</div>`).join('');
  $('t-plan').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;me.votes[b.dataset.p]=b.dataset.o;save();render()};
  const dc=tally(x=>x.dates||[]),rc=tally(x=>x.rsvp?[x.rsvp]:[]);
  $('t-dates').innerHTML=`<div class="card"><b>Your name</b><input type="text" id="nm" value="${esc(me.name)}" placeholder="First name"></div>
