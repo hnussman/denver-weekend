@@ -19,12 +19,13 @@ nav button.on,.opt.on,.btn.pri{background:var(--ac);border-color:var(--ac);color
 input[type=text],input[type=number],textarea{font:inherit;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0}.row input{width:100px}
 .big{font-size:2rem;font-weight:700;color:var(--ac)}
-.day{border-left:5px solid var(--ac)}.banner{border:2px dashed var(--ac)}.poll{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}.day b{display:block;font-size:1.05rem;margin-bottom:2px}.hide{display:none}
+.day{border-left:5px solid var(--ac)}.banner{border:2px dashed var(--ac)}.chip{display:inline-block;border:1px solid var(--bd);border-radius:99px;padding:3px 12px;margin:3px 4px 3px 0;font-size:.9rem}.poll{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}.day b{display:block;font-size:1.05rem;margin-bottom:2px}.hide{display:none}
 </style></head><body><main>
 <div class="hero"><h1>Denver Bachelor Weekend</h1><div class="mu">Beer, mountains, and a ballgame</div><span class="tag">Summer 2027 · Thursday to Sunday · 6 to 12 people</span></div>
 <nav id="nav"></nav>
 <section id="t-plan"></section><section id="t-dates" class="hide"></section><section id="t-cost" class="hide"></section>
 </main>
+<script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,6 +39,7 @@ const TABS=[['plan','Plan & Vote'],['dates','Dates & RSVP'],['cost','Costs']];le
 let tm;function save(){try{localStorage.setItem('bp',JSON.stringify(me))}catch(e){}
  if(!API||!me.name)return;clearTimeout(tm);tm=setTimeout(()=>{status='Saving...';
   fetch(API,{method:'POST',body:JSON.stringify({...me,id:myId})}).then(()=>{status='';load()}).catch(()=>{status='Could not reach the server. Try again in a moment.';safeRender()})},700)}
+function toArr(v){return Array.isArray(v)?v:(v?[v]:[])}
 function safeRender(){const a=document.activeElement;if(!a||!['INPUT','TEXTAREA'].includes(a.tagName))render()}
 function load(){if(!API)return;fetch(API).then(r=>r.json()).then(a=>{all={};a.forEach(p=>all[p.id]=p);live=true;safeRender()}).catch(()=>{})}
 function people(){const a=live?Object.values(all):[me];return a.filter(p=>p&&typeof p==='object')}
@@ -45,16 +47,16 @@ function tally(f){const c={};people().forEach(p=>f(p).forEach(k=>c[k]=(c[k]||0)+
 function nav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
  $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render()}}}
 function render(){nav();TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!==tab));
- const note=live?'Live totals from everyone who has answered.':'Pick one in each. Add your name on the Dates & RSVP tab so your votes count.';
- const pollHtml=p=>{const c=tally(x=>x.votes&&x.votes[p.id]?[x.votes[p.id]]:[]);return `<div class="poll"><div class="mu">Vote: ${esc(p.q)}</div><div class="opts">`+p.o.map(o=>`<button class="opt ${me.votes[p.id]===o?'on':''}" data-p="${p.id}" data-o="${esc(o)}">${esc(o)} <b>${c[o]||0}</b></button>`).join('')+`</div></div>`};
+ const note=live?'Live totals from everyone who has answered.':'Pick as many as you like in each. Tap again to remove a vote. Add your name on the Dates & RSVP tab so your votes count.';
+ const pollHtml=p=>{const c=tally(x=>toArr(x.votes&&x.votes[p.id]));return `<div class="poll"><div class="mu">Vote for as many as you like: ${esc(p.q)}</div><div class="opts">`+p.o.map(o=>`<button class="opt ${toArr(me.votes[p.id]).includes(o)?'on':''}" data-p="${p.id}" data-o="${esc(o)}">${esc(o)} <b>${c[o]||0}</b></button>`).join('')+`</div></div>`};
  $('t-plan').innerHTML=`<div class="card banner"><b>Nothing is set in stone.</b> This is a rough draft. Vote on the options below and we will lock in the plan once the votes are in.</div><p class="mu">${note}</p>`+PLAN.map(([d,t,ps],i)=>`<div class="card day"><b>${['🛬','🥾','🚣','☕'][i]} ${d}</b>${esc(t)}${ps.map(id=>pollHtml(POLLS.find(p=>p.id===id))).join('')}</div>`).join('');
- $('t-plan').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;me.votes[b.dataset.p]=b.dataset.o;save();render()};
+ $('t-plan').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const cur=toArr(me.votes[b.dataset.p]),k=cur.indexOf(b.dataset.o);k<0?cur.push(b.dataset.o):cur.splice(k,1);me.votes[b.dataset.p]=cur;save();render()};
  const dc=tally(x=>x.dates||[]),rc=tally(x=>x.rsvp?[x.rsvp]:[]);
  $('t-dates').innerHTML=`<div class="card"><b>Your name</b><input type="text" id="nm" value="${esc(me.name)}" placeholder="First name"></div>
  <div class="card"><b>Are you in?</b><div class="opts">${['Yes','Maybe','No'].map(r=>`<button class="opt ${me.rsvp===r?'on':''}" data-r="${r}">${r} <b>${rc[r]||0}</b></button>`).join('')}</div>
  <div style="margin-top:10px"><input type="text" id="dt" value="${esc(me.diet)}" placeholder="Dietary notes (optional)"></div></div>
  <div class="card"><b>Weekends that work (Thu to Sun)</b><div class="opts">${DATES.map(d=>`<button class="opt ${me.dates.includes(d)?'on':''}" data-d="${esc(d)}">${esc(d)} <b>${dc[d]||0}</b></button>`).join('')}</div></div>
- <div class="card"><b>Your answers</b><p class="mu">${esc(status)||(me.name?(live?'Saved. Everyone sees the live totals.':'Saved on this device.'):'Add your name above so your answers count.')}</p></div>`;
+ ${respHtml()}<div class="card"><b>Your answers</b><p class="mu">${esc(status)||(me.name?(live?'Saved. Everyone sees the live totals.':'Saved on this device.'):'Add your name above so your answers count.')}</p></div>`;
  $('nm').oninput=e=>{me.name=e.target.value;save()};
  $('dt').oninput=e=>{me.diet=e.target.value;save()};
  $('t-dates').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;
@@ -68,9 +70,12 @@ function render(){nav();TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!
  $('t-cost').oninput=e=>{const t=e.target;if(t.id==='n')cost.n=Math.max(1,+t.value||1);else cost[t.dataset.g][t.dataset.i][1]=+t.value||0;
   const f=document.activeElement.id+'|'+(document.activeElement.dataset.g||'')+(document.activeElement.dataset.i||'');const el=document.activeElement;render();
   const q=el.id?$(el.id):document.querySelector(`[data-g="${el.dataset.g}"][data-i="${el.dataset.i}"]`);if(q){q.focus();q.setSelectionRange&&0}}}
+function respHtml(){const a=people().filter(p=>p.name).sort((x,y)=>String(x.name).localeCompare(String(y.name)));
+ const body=!live?'<p class="mu">Responses will show up here once the page is connected.</p>':a.length?a.map(p=>`<span class="chip">${esc(p.name)}${p.rsvp?' \u00b7 '+esc(p.rsvp):''}</span>`).join(''):'<p class="mu">No responses yet.</p>';
+ return `<div class="card"><b>Who has responded${live?' ('+a.length+')':''}</b><div style="margin-top:6px">${body}</div></div>`}
 function summary(){return `${me.name||'(name)'}: ${me.rsvp||'RSVP?'}\nDates: ${me.dates.join(', ')||'none picked'}\nDiet: ${me.diet||'none'}\nVotes: ${POLLS.map(p=>p.q+' = '+(me.votes[p.id]||'?')).join('; ')}`}
 render();
 let myId;try{myId=localStorage.getItem('bpid')||('p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36));localStorage.setItem('bpid',myId)}catch(e){myId='p'+Math.random().toString(36).slice(2,12)}
-const API_URL='https://script.google.com/macros/s/AKfycbyqtl2E4a6r5vssj0-oe-0_JK59XR4jyQ8pap8uGrNVISkGskRhKKDacV3euWHGq1zs/exec';const API=API_URL.startsWith('https://')?API_URL:'';
+const API_URL=(window.APP_CONFIG&&window.APP_CONFIG.url)||'';const API=API_URL.startsWith('https://')?API_URL:'';
 load();setInterval(load,30000);
 </script></body></html>
