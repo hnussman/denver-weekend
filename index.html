@@ -34,7 +34,7 @@ const POLLS=[{id:'fri',q:'Friday night',o:['Rockies game (if home, no lockout)',
 const DATES=['Jul 29 to Aug 1','Aug 5 to 8','Aug 12 to 15','Aug 19 to 22','Aug 26 to 29'];
 let me={name:'',rsvp:'',dates:[],votes:{},diet:''},all={},live=false,status='';
 try{const s=localStorage.getItem('bp');if(s)me={...me,...JSON.parse(s)}}catch(e){}
-const TABS=[['plan','Plan & Vote'],['dates','Dates & RSVP']];let tab='plan';
+const TABS=[['dates','Dates & RSVP'],['plan','Plan & Vote']];let tab='dates';
 let tm;function save(){try{localStorage.setItem('bp',JSON.stringify(me))}catch(e){}
  if(!API||!me.name)return;clearTimeout(tm);tm=setTimeout(()=>{status='Saving...';
   fetch(API,{method:'POST',body:JSON.stringify({...me,id:myId})}).then(()=>{status='';load()}).catch(()=>{status='Could not reach the server. Try again in a moment.';safeRender()})},700)}
