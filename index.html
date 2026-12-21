@@ -53,9 +53,9 @@ function render(){nav();TABS.forEach(([k])=>$('t-'+k).classList.toggle('hide',k!
  const dc=tally(x=>x.dates||[]),rc=tally(x=>x.rsvp?[x.rsvp]:[]);
  $('t-dates').innerHTML=`<div class="card"><b>Your name</b><input type="text" id="nm" value="${esc(me.name)}" placeholder="First name"></div>
  <div class="card"><b>Are you in?</b><div class="opts">${['Yes','Maybe','No'].map(r=>`<button class="opt ${me.rsvp===r?'on':''}" data-r="${r}">${r} <b>${rc[r]||0}</b></button>`).join('')}</div>
- <div style="margin-top:10px"><input type="text" id="dt" value="${esc(me.diet)}" placeholder="Dietary notes (optional)"></div></div>
+ <div style="margin-top:10px"><input type="text" id="dt" value="${esc(me.diet)}" placeholder="Notes (optional)"></div></div>
  <div class="card"><b>Weekends that work (Thu to Sun)</b><div class="opts">${DATES.map(d=>`<button class="opt ${me.dates.includes(d)?'on':''}" data-d="${esc(d)}">${esc(d)} <b>${dc[d]||0}</b></button>`).join('')}</div></div>
- ${respHtml()}<div class="card"><b>Your answers</b><p class="mu">${esc(status)||(me.name?(live?'Saved. Everyone sees the live totals.':'Saved on this device.'):'Add your name above so your answers count.')}</p></div>`;
+ ${respHtml()}`;
  $('nm').oninput=e=>{me.name=e.target.value;save()};
  $('dt').oninput=e=>{me.diet=e.target.value;save()};
  $('t-dates').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;
